@@ -781,6 +781,43 @@ test('applyRemoteMarks reanchors authored marks from relative anchors when quote
   assert(diskMetadata[markId] !== undefined, 'Expected authored mark to survive disk metadata export after remote apply');
 });
 
+test('getMarks reads the document as often for many authored texts as for few', () => {
+  const authoredSchema = new Schema({
+    nodes: {
+      doc: { content: 'block+' },
+      paragraph: { content: 'text*', group: 'block' },
+      text: { group: 'inline' },
+    },
+    marks: { proofAuthored: { attrs: { by: { default: 'human:unknown' }, id: { default: null } } } },
+  });
+  const authored = authoredSchema.marks.proofAuthored.create({ by: 'human:michael' });
+  const readsOf = (count: number): number => {
+    const doc = authoredSchema.node('doc', null, Array.from({ length: count }, (_, i) =>
+      authoredSchema.node('paragraph', null, authoredSchema.text(`entry  ${i}`, [authored]))));
+    const state = EditorState.create({
+      doc,
+      plugins: [new Plugin({
+        key: marksPluginKey,
+        state: { init: () => ({ metadata: {}, activeMarkId: null }), apply: (_tr, value) => value },
+      })],
+    });
+    const nodes = Object.getPrototypeOf(doc);
+    const { textBetween } = nodes;
+    let reads = 0;
+    nodes.textBetween = function (...args: unknown[]) {
+      reads++;
+      return textBetween.apply(this, args);
+    };
+    try {
+      assertDeepEqual(getMarks(state).map(mark => mark.quote), Array.from({ length: count }, (_, i) => `entry ${i}`));
+    } finally {
+      nodes.textBetween = textBetween;
+    }
+    return reads;
+  };
+  assertEqual(readsOf(60), readsOf(3));
+});
+
 test('API-shaped remote replace suggestion can be accepted after remote apply', () => {
   const markId = 'm-remote-api-accept';
   const doc = marksSchema.node('doc', null, [

@@ -1099,7 +1099,7 @@ function buildAnchorMarks(
         }
         case MARK_TYPE_NAMES.authored: {
           const by = mark.attrs.by || 'human:unknown';
-          const quote = normalizeQuote(doc.textBetween(from, to, '\n', '\n'));
+          const quote = normalizeQuote(node.text ?? '');
           const authoredId = (mark.attrs.id as string | null)
             ?? authoredMetadataIds.get(`${by}:${from}-${to}`)
             ?? `authored:${by}:${from}-${to}`;
