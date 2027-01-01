@@ -100,7 +100,7 @@ function buildDecorationsState(doc: ProseMirrorNode): TaskCheckboxState {
     checkbox.setAttribute('contenteditable', 'false');
     checkbox.setAttribute('data-task-checkbox', 'true');
     checkbox.setAttribute('data-task-pos', String(pos));
-    checkbox.setAttribute('aria-label', isChecked ? 'Mark task as incomplete' : 'Mark task as complete');
+    checkbox.setAttribute('aria-label', isChecked ? 'Mark checklist item as incomplete' : 'Mark checklist item as complete');
 
     decorations.push(
       Decoration.widget(pos + 1, checkbox, {
